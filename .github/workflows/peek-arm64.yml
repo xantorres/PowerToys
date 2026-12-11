@@ -27,6 +27,7 @@ jobs:
           foreach ($p in 'src/common/logger','src/common/SettingsAPI','src/common/version','src/modules/peek/peek') {
             if (Test-Path "$p/packages.config") { nuget restore "$p/packages.config" -PackagesDirectory packages }
           }
+          nuget install Microsoft.Windows.ImplementationLibrary -Version 1.0.260126.7 -OutputDirectory packages
 
       - name: Build Peek module
         shell: pwsh

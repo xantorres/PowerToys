@@ -1,0 +1,40 @@
+name: Peek ARM64 build
+
+on:
+  push:
+    branches: [ci/peek-arm64-build]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      VCPKG_ROOT: ${{ github.workspace }}\deps\vcpkg
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Bootstrap vcpkg
+        shell: pwsh
+        run: |
+          git clone https://github.com/microsoft/vcpkg deps/vcpkg
+          deps/vcpkg/bootstrap-vcpkg.bat -disableMetrics
+
+      - uses: microsoft/setup-msbuild@v2
+
+      - name: Restore NuGet packages
+        shell: pwsh
+        run: |
+          foreach ($p in 'src/common/logger','src/common/SettingsAPI','src/common/version','src/modules/peek/peek') {
+            if (Test-Path "$p/packages.config") { nuget restore "$p/packages.config" -PackagesDirectory packages }
+          }
+
+      - name: Build Peek module
+        shell: pwsh
+        run: msbuild src/modules/peek/peek/peek.vcxproj /m /p:Configuration=Release /p:Platform=ARM64 "/p:SolutionDir=$PWD\" /v:m
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PowerToys.Peek-arm64
+          path: |
+            ARM64/Release/WinUI3Apps/PowerToys.Peek.dll
+            ARM64/Release/WinUI3Apps/PowerToys.Peek.pdb
